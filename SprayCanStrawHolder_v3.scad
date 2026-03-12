@@ -22,6 +22,9 @@ thickness = 1.8; //[0.8:0.01:3]
 // Add a chamfer to the hole. This makes it easier to insert the straw, especially for the 'taped' model if you're going to attach it with a single strip of tape that blocks the gap in the front.
 chamfer = "no"; //[no,yes]
 
+// Test mode: generate only the holder (for print tests typically)
+holder_only = "no"; //[no,yes]
+
 /* [Advanced] */
 
 // The angle for the opening in the clamp (only for 'clamp' shape). Zero produces a half circle which will obviously not clamp at all, 90 produces a full circle which you could only slide onto the can if there is nothing in the way. The default has been tested to work well, so you probably should not change this.
@@ -50,40 +53,44 @@ xtra_y = straw_dia < 2.6 ? 0 : (straw_dia-2.6)/2;
 block_y = outer_radius + 2.5 + straw_dia + xtra_y - rounding;
 straw_y = outer_radius + 0.6 + straw_dia;
 
-if(type == "clamp") {
-    difference() {
-        cylinder(h=height, r=outer_radius, $fn=segments);
-        translate([0,0,-1]) {
-            cylinder(h=height+2, r=inner_radius, $fn=segments);
-            if(opening_angle < 90) {
-                linear_extrude(height+2) polygon([[0, 0], [cut_x, cut_y], [cut_x, cut_y + outer_radius], [-cut_x, cut_y + outer_radius], [-cut_x, cut_y]]);
+// Generate main holder shape only if not in test mode
+if(holder_only == "no") {
+    if(type == "clamp") {
+        difference() {
+            cylinder(h=height, r=outer_radius, $fn=segments);
+            translate([0,0,-1]) {
+                cylinder(h=height+2, r=inner_radius, $fn=segments);
+                if(opening_angle < 90) {
+                    linear_extrude(height+2) polygon([[0, 0], [cut_x, cut_y], [cut_x, cut_y + outer_radius], [-cut_x, cut_y + outer_radius], [-cut_x, cut_y]]);
+                }
             }
         }
-    }
-    if(opening_angle < 90) {
-        translate([r_x, r_y, 0]) cylinder(r=thickness/2, h=height, $fn=16);
-        translate([-r_x, r_y, 0]) cylinder(r=thickness/2, h=height, $fn=16);
-    }
-}
-else {
-    touch_x = cos(60) * (inner_radius+rounding);
-    touch_y = sin(60) * (inner_radius+rounding);
-    block_x2 = block_x + rounding*2 + .4;
-    block_w2 = block_w + .8;
-    difference() {
-        hull() {
-            translate([-touch_x, -touch_y, 0]) cylinder(h=height, r=rounding, $fn=24);
-            translate([touch_x, -touch_y, 0]) cylinder(h=height, r=rounding, $fn=24);
-            translate([block_x2, -block_y, 0]) cylinder(h=height, r=rounding, $fn=24);
-            translate([-block_x2, -block_y, 0]) cylinder(h=height, r=rounding, $fn=24);
+        if(opening_angle < 90) {
+            translate([r_x, r_y, 0]) cylinder(r=thickness/2, h=height, $fn=16);
+            translate([-r_x, r_y, 0]) cylinder(r=thickness/2, h=height, $fn=16);
         }
-        translate([0, -(outer_radius + block_w2/2), height/2]) cube([block_w2, block_w2, height+1], center=true);
-        translate([0,0,-1]) {
-            cylinder(h=height+2, r=inner_radius, $fn=segments);
+    }
+    else {
+        touch_x = cos(60) * (inner_radius+rounding);
+        touch_y = sin(60) * (inner_radius+rounding);
+        block_x2 = block_x + rounding*2 + .4;
+        block_w2 = block_w + .8;
+        difference() {
+            hull() {
+                translate([-touch_x, -touch_y, 0]) cylinder(h=height, r=rounding, $fn=24);
+                translate([touch_x, -touch_y, 0]) cylinder(h=height, r=rounding, $fn=24);
+                translate([block_x2, -block_y, 0]) cylinder(h=height, r=rounding, $fn=24);
+                translate([-block_x2, -block_y, 0]) cylinder(h=height, r=rounding, $fn=24);
+            }
+            translate([0, -(outer_radius + block_w2/2), height/2]) cube([block_w2, block_w2, height+1], center=true);
+            translate([0,0,-1]) {
+                cylinder(h=height+2, r=inner_radius, $fn=segments);
+            }
         }
     }
 }
 
+// Always generate the straw hook area
 difference() {
     hull() {
         translate([block_x, -block_y, 0]) cylinder(h=height, r=rounding, $fn=24);
@@ -99,13 +106,13 @@ difference() {
     }
 
     if(chamfer == "yes") {
-        translate([0, -straw_y, height-straw_r-rounding]) cylinder(h=straw_dia+rounding, r1=0, r2=straw_dia+rounding, $fn=32); 
-        translate([0, -straw_y, -straw_r]) cylinder(h=straw_dia+rounding, r2=0, r1=straw_dia+rounding, $fn=32); 
+        translate([0, -straw_y, height-straw_r-rounding]) cylinder(h=straw_dia+rounding, r1=0, r2=straw_dia+rounding, $fn=32);
+        translate([0, -straw_y, -straw_r]) cylinder(h=straw_dia+rounding, r2=0, r1=straw_dia+rounding, $fn=32);
     }
 }
 
-// Finishing touches
-if(type == "clamp") {
+// Finishing touches (only if not in test mode)
+if(holder_only == "no" && type == "clamp") {
     // Round the connection between the circle and the block
     round_y = sqrt(pow(outer_radius + rounding, 2) - pow(block_w/2 + rounding, 2));
     ft_x = block_w/2 - .1;
