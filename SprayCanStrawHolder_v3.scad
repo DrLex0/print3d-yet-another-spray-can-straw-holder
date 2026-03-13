@@ -27,6 +27,9 @@ chamfer = "no"; //[no,yes]
 // The angle for the opening in the clamp (only for 'clamp' shape). Zero produces a half circle which will obviously not clamp at all, 90 produces a full circle which you could only slide onto the can if there is nothing in the way. The default has been tested to work well, so you probably should not change this.
 opening_angle = 36; //[0:1:90]
 
+// Factor to adjust the width of the holder opening. Values >1 make it wider, <1 narrower.
+holder_opening_factor = 1.0; //[0.5:0.1:2.0]
+
 // Number of segments (detail) for the model.
 segments = 80; //[32:128]
 
@@ -94,8 +97,8 @@ difference() {
     translate([0, -straw_y, -1]) {
         cylinder(h=height + 2, r=straw_r, $fn=32);
         linear_extrude(height + 2, convexity=4)
-            polygon([[0.2*straw_dia, straw_dia + 0.35], [0.26*straw_dia, 0], [straw_dia, -1.85*straw_dia],
-                    [-straw_dia, -1.85*straw_dia], [-0.26*straw_dia, 0], [-0.2*straw_dia, straw_dia + 0.35]]);
+            polygon([[0.2*straw_dia, straw_dia + 0.35], [0.26*straw_dia, 0], [straw_dia * holder_opening_factor, -1.85*straw_dia],
+                    [-straw_dia * holder_opening_factor, -1.85*straw_dia], [-0.26*straw_dia, 0], [-0.2*straw_dia, straw_dia + 0.35]]);
     }
 
     if(chamfer == "yes") {
